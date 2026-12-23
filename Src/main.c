@@ -23,8 +23,18 @@
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
+static void fpu_enable(void);
+
 int main(void)
 {
+	fpu_enable();
     /* Loop forever */
 	for(;;);
 }
+
+static void fpu_enable(void){
+	SCB->CPACR |= 0x00F00000;
+	__DSB();
+	__ISB();
+}
+
