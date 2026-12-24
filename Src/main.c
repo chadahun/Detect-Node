@@ -24,10 +24,12 @@
 #endif
 
 static void fpu_enable(void);
+static void clock_init(void);
 
 int main(void)
 {
 	fpu_enable();
+	clock_init();
     /* Loop forever */
 	for(;;);
 }
@@ -38,3 +40,42 @@ static void fpu_enable(void){
 	__ISB();
 }
 
+static void clock_init(void){
+	// PLLN
+	RCC->PLLCFGR &= ~(((1u << 9) - 1) << 6);
+	RCC->PLLCFGR |= (168u << 6);
+
+	// PLLM
+	RCC->PLLCFGR &= ~(((1u << 6) - 1) << 0);
+	RCC->PLLCFGR |= (8u << 0);
+
+	// PLLP
+	RCC->PLLCFGR &= ~(((1u << 2) - 1) << 16);
+	RCC->PLLCFGR |= (1u << 16);
+
+	// PLLSRC
+	RCC->PLLCFGR &= ~(((1u << 1) - 1) << 22);
+	RCC->PLLCFGR |= (0 << 22);
+
+	// LATENCY
+	FLASH->ACR &= ~(((1u << 4) - 1) << 0);
+	FLASH->ACR |= (2u << 0);
+
+	// APB1
+	RCC->CFGR &= ~(((1u << 3) - 1) << 10);
+	RCC->CFGR |= (4u << 10);
+
+	// PLLON
+	RCC->CR &= ~(((1u << 1) - 1) << 24);
+	RCC->CR |= (1u << 24);
+
+	// PLLRDY
+	while((RCC->CR & (((1u << 1) - 1) << 25)) == 0){}
+
+	// SW
+	RCC->CFGR &= ~(((1u << 2) - 1) << 0);
+	RCC->CFGR |= (2u << 0);
+
+	// SWS
+	while((RCC->CFGR & (((1u << 2) - 1) << 2)) != (2u << 2)){}
+}
