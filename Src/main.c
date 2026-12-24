@@ -26,14 +26,23 @@
 static void fpu_enable(void);
 static void clock_init(void);
 static void gpio_init(void);
+static void systick_init(void);
+static void delay_ms(uint32_t ms);
 
 int main(void)
 {
 	fpu_enable();
 	clock_init();
 	gpio_init();
+	systick_init();
+	delay_ms(1000);
     /* Loop forever */
-	for(;;);
+	for(;;){
+		GPIOA->BSRR = (1u << 21);
+		delay_ms(500);
+		GPIOA->BSRR = (1u << 5);
+		delay_ms(500);
+	}
 }
 
 static void fpu_enable(void){
@@ -91,10 +100,32 @@ static void gpio_init(void){
 	GPIOA->MODER &= ~(((1u << 2) - 1) << 10);
 	GPIOA->MODER |= (1u << 10);
 
-	// GPIOA ODR
-	GPIOA->ODR &= ~(((1u << 1) - 1) << 5);
-	GPIOA->ODR |= (1u << 5);
-
 	// GPIOA BSRR
 	GPIOA->BSRR = (1u << 5);
+}
+
+static void systick_init(void){
+	// STK_LOAD
+	SysTick->LOAD &= ~(((1u << 24) - 1) << 0);
+	SysTick->LOAD |= (83999u << 0);
+
+	// STK_VAL
+	SysTick->VAL = 0;
+
+	// STK_CTRL
+	SysTick->CTRL &= ~(((1u << 1) - 1) << 2);
+	SysTick->CTRL |= (1u << 2);
+
+	SysTick->CTRL &= ~(((1u << 1) - 1) << 0);
+	SysTick->CTRL |= (1u << 0);
+}
+
+static void delay_ms(uint32_t ms){
+	while(ms){
+		ms -= 1;
+		while ((SysTick->CTRL & (((1u << 1) - 1) << 16)) == 0){
+
+			}
+	}
+
 }
