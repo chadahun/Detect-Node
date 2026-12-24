@@ -25,11 +25,13 @@
 
 static void fpu_enable(void);
 static void clock_init(void);
+static void gpio_init(void);
 
 int main(void)
 {
 	fpu_enable();
 	clock_init();
+	gpio_init();
     /* Loop forever */
 	for(;;);
 }
@@ -78,4 +80,21 @@ static void clock_init(void){
 
 	// SWS
 	while((RCC->CFGR & (((1u << 2) - 1) << 2)) != (2u << 2)){}
+}
+
+static void gpio_init(void){
+	// GPIOA
+	RCC->AHB1ENR &= ~(((1u << 1) - 1) << 0);
+	RCC->AHB1ENR |= (1u << 0);
+
+	// GPIOA MODER
+	GPIOA->MODER &= ~(((1u << 2) - 1) << 10);
+	GPIOA->MODER |= (1u << 10);
+
+	// GPIOA ODR
+	GPIOA->ODR &= ~(((1u << 1) - 1) << 5);
+	GPIOA->ODR |= (1u << 5);
+
+	// GPIOA BSRR
+	GPIOA->BSRR = (1u << 5);
 }
