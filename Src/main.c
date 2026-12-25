@@ -19,15 +19,14 @@
 #include <stdint.h>
 #include "stm32f4xx.h"
 
-#if !defined(__SOFT_FP__) && defined(__ARM_FP)
-  #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
-#endif
-
 static void fpu_enable(void);
 static void clock_init(void);
 static void gpio_init(void);
 static void systick_init(void);
 static void delay_ms(uint32_t ms);
+static void uart_init(void);
+static void uart_putc(char c);
+static void uart_puts(const char*s);
 
 int main(void)
 {
@@ -36,12 +35,15 @@ int main(void)
 	gpio_init();
 	systick_init();
 	delay_ms(1000);
+	uart_init();
     /* Loop forever */
 	for(;;){
 		GPIOA->BSRR = (1u << 21);
 		delay_ms(500);
 		GPIOA->BSRR = (1u << 5);
 		delay_ms(500);
+//		uart_putc('H');
+		uart_puts("HI\r\n");
 	}
 }
 
@@ -128,4 +130,48 @@ static void delay_ms(uint32_t ms){
 			}
 	}
 
+}
+
+static void uart_init(void){
+	// UART2
+	RCC->APB1ENR &= ~(((1u << 1) - 1) << 17);
+	RCC->APB1ENR |= (1u << 17);
+
+	// PA2, PA3 AF Mode
+	GPIOA->MODER &= ~(((1u << 2) - 1) << 4);
+	GPIOA->MODER |= (2u << 4);
+	GPIOA->MODER &= ~(((1u << 2) - 1) << 6);
+	GPIOA->MODER |= (2u << 6);
+
+	// PA2, PA3 -> AF7 (USART2)
+	GPIOA->AFR[0] &= ~(((1u << 4) - 1) << 8);
+	GPIOA->AFR[0] |= (7u << 8);
+	GPIOA->AFR[0] &= ~(((1u << 4) - 1) << 12);
+	GPIOA->AFR[0] |= (7u << 12);
+
+	// UART BRR(Mantissa, Fraction)
+	USART2->BRR &= ~(((1u << 12) - 1) << 4);
+	USART2->BRR |= (22u << 4);
+	USART2->BRR &= ~(((1u << 4) - 1) << 0);
+	USART2->BRR |= (13u << 0);
+
+	// USART CR(UE, TE, RE)
+	USART2->CR1 &= ~(((1u << 1) - 1) << 13);
+	USART2->CR1 |= (1u << 13);
+	USART2->CR1 &= ~(((1u << 1) - 1) << 3);
+	USART2->CR1 |= (1u << 3);
+	USART2->CR1 &= ~(((1u << 1) - 1) << 2);
+	USART2->CR1 |= (1u << 2);
+}
+
+static void uart_putc(char c){
+	while((USART2->SR & (((1u << 1) - 1) << 7)) == 0){}
+	USART2->DR = c;
+}
+
+static void uart_puts(const char *s){
+	while(*s != '\0'){
+		uart_putc(*s);
+		s++;
+	}
 }
